@@ -6,9 +6,11 @@ import re
 import sys
 
 from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement
+from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
@@ -17,6 +19,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'docs', 'screenshots')
 OUT = os.path.join(ROOT, 'docs', 'report', '课程设计报告.docx')
+COVER = os.path.join(ROOT, 'docs', 'report', '封面.docx')
 E2E = os.path.join(ROOT, 'docs', 'e2e-result.json')
 TESTS = os.path.join(ROOT, 'tests', 'sim.test.mjs')
 API_MD = os.path.join(ROOT, 'docs', 'api.md')
@@ -27,7 +30,8 @@ FONT_HEAD = '黑体'
 FONT_EN = 'Times New Roman'
 FONT_CODE = 'Consolas'
 
-doc = Document()
+# 以学校封面模板为底稿，填写封面字段后另起一节生成正文
+doc = Document(COVER)
 fig_no = {'n': 0}
 tbl_no = {'n': 0}
 missing = []
@@ -232,22 +236,138 @@ def add_field(paragraph, instr, placeholder='1'):
     return [run, run2, run3, run4, run5]
 
 
-# ── 文档全局样式 ──
-sec = doc.sections[0]
+# ── 封面（学校模板 封面.docx）──
+# 模板页面：A4、左右边距 3.175cm，字段行首行缩进 64pt（x=154pt 起），下划线右端约 x=510pt；
+# 四字标签（二级学院/指导教师）与「题    目」宽度均约 64pt，值区从 x≈218pt 开始
+COVER_FONT = '华文宋体'
+COVER_SIZE = 16.0
+COVER_VALUE_START = 218.0
+COVER_LINE_END = 508.0
+COVER_TEXT_LIMIT = 505.0
+
+
+def cover_text_width(text, size):
+    """估算封面文字宽度：全角字符计 1 个字号宽，半角字符与空格计 0.5 个字号宽"""
+    return sum(size if ord(ch) > 0x2000 else size * 0.5 for ch in text)
+
+
+def fill_cover_field(para, lines, size=COVER_SIZE):
+    """保留字段标签，重建带下划线的值：每行值居中于标签右侧区域，补空格使下划线延伸到行尾
+
+    lines 为单行字符串或多行列表（长题目分行）；续行缩进到值区域起点。
+    """
+    if isinstance(lines, str):
+        lines = [lines]
+    runs = para.runs
+    for r in runs[1:]:
+        r._element.getparent().remove(r._element)
+    if len(lines) > 1:
+        # 首行仍由标签+缩进定位（x≈154pt），续行与值区域左端对齐（x≈218pt）
+        ind = para._p.get_or_add_pPr().find(qn('w:ind'))
+        for attr in ('w:firstLineChars', 'w:leftChars'):
+            if ind.get(qn(attr)) is not None:
+                del ind.attrib[qn(attr)]
+        ind.set(qn('w:left'), '2566')
+        ind.set(qn('w:firstLine'), '-1286')
+    space = size * 0.5
+    parts = []
+    for value in lines:
+        width = cover_text_width(value, size)
+        room = COVER_LINE_END - COVER_VALUE_START - width
+        lead = max(0, int(room / 2 / space + 0.5))
+        # 前导空格不能让文字越过右边距换行
+        lead = min(lead, max(0, int((COVER_TEXT_LIMIT - COVER_VALUE_START - width) / space)))
+        pad = max(0, int(room / space) - lead)
+        # 字体替代后半角字符宽度略有偏差，多补几个尾随空格保证下划线到达行尾（尾随空格溢出边距不换行）
+        parts.append(' ' * lead + value + ' ' * (pad + 4))
+    run = para.add_run('\n'.join(parts))
+    run.font.size = Pt(size)
+    run.font.name = COVER_FONT
+    run.underline = True
+    rpr = run._element.get_or_add_rPr()
+    rfonts = rpr.find(qn('w:rFonts'))
+    rfonts.set(qn('w:eastAsia'), COVER_FONT)
+    rfonts.set(qn('w:hAnsi'), COVER_FONT)
+    rfonts.set(qn('w:cs'), COVER_FONT)
+    rfonts.set(qn('w:hint'), 'eastAsia')
+
+
+# 题目 21 字在 16pt 下超出单行宽度（标签 64pt + 21 字 336pt > 351pt），按语义分两行
+cover_fields = {
+    '题': (['无人车实时监控与任务控制前端系统', '设计与实现'], COVER_SIZE),
+    '姓': ('甘英　朱森蔚　杨镇宇', COVER_SIZE),
+    '学': ('12223050228 12423050203 12423050236', 15.0),
+    '指': ('张栋', COVER_SIZE),
+}
+filled = 0
+for para in doc.paragraphs:
+    if not para.runs:
+        continue
+    key = para.runs[0].text.strip()[:1]
+    if key in cover_fields and para.runs[0].underline is not True:
+        fill_cover_field(para, *cover_fields[key])
+        filled += 1
+if filled != len(cover_fields):
+    raise SystemExit('封面字段填写不完整：期望 %d 处，实际 %d 处' % (len(cover_fields), filled))
+
+# 删除模板表格后的空段落，避免分节符段落溢出到第二页形成空白页
+body = doc.element.body
+while True:
+    kids = [c for c in body if c.tag != qn('w:sectPr')]
+    last = kids[-1]
+    if (last.tag == qn('w:p') and not ''.join(last.itertext()).strip()
+            and last.find('.//' + qn('w:drawing')) is None):
+        body.remove(last)
+    else:
+        break
+
+# ── 正文节与全局样式 ──
+sec = doc.add_section(WD_SECTION.NEW_PAGE)
+# add_section 会在封面末尾插入承载分节符的空段落，压到最小行高以免撑出空白页
+brk = doc.paragraphs[-1]
+brk.paragraph_format.space_before = Pt(0)
+brk.paragraph_format.space_after = Pt(0)
+brk.paragraph_format.line_spacing = Pt(1)
+brk_ppr = brk._p.get_or_add_pPr()
+brk_rpr = OxmlElement('w:rPr')
+for tag in ('w:sz', 'w:szCs'):
+    sz = OxmlElement(tag)
+    sz.set(qn('w:val'), '2')
+    brk_rpr.append(sz)
+brk_sect = brk_ppr.find(qn('w:sectPr'))
+if brk_sect is not None:
+    brk_sect.addprevious(brk_rpr)
+else:
+    brk_ppr.append(brk_rpr)
 sec.page_width = Cm(21.0)
 sec.page_height = Cm(29.7)
 sec.top_margin = Cm(2.5)
 sec.bottom_margin = Cm(2.3)
 sec.left_margin = Cm(2.5)
 sec.right_margin = Cm(2.5)
+# 封面模板带文档网格（docGrid type=lines），正文若沿用会把行距吸附到 15.6pt 网格导致行高偏大，正文节取消网格
+doc_grid = sec._sectPr.find(qn('w:docGrid'))
+if doc_grid is not None:
+    doc_grid.set(qn('w:type'), 'default')
 
+# 封面模板仅含 Normal 样式，正文所需样式按需补建
 normal = doc.styles['Normal']
 normal.font.name = FONT_EN
 normal.font.size = Pt(10.5)
 normal.element.rPr.rFonts.set(qn('w:eastAsia'), FONT_CN)
 
-for name, size, before, after in [('Heading 1', 16, 6, 12), ('Heading 2', 13, 12, 6), ('Heading 3', 11.5, 8, 4)]:
-    st = doc.styles[name]
+
+def ensure_style(name, style_type):
+    try:
+        return doc.styles[name]
+    except KeyError:
+        return doc.styles.add_style(name, style_type, builtin=True)
+
+
+for lvl, (name, size, before, after) in enumerate(
+        [('Heading 1', 16, 6, 12), ('Heading 2', 13, 12, 6), ('Heading 3', 11.5, 8, 4)], start=1):
+    st = ensure_style(name, WD_STYLE_TYPE.PARAGRAPH)
+    st.base_style = normal
     st.font.name = FONT_HEAD
     st.font.size = Pt(size)
     st.font.bold = True
@@ -257,9 +377,27 @@ for name, size, before, after in [('Heading 1', 16, 6, 12), ('Heading 2', 13, 12
     st.paragraph_format.space_after = Pt(after)
     st.paragraph_format.keep_with_next = True
     st.paragraph_format.line_spacing = 1.2
+    ppr = st.element.get_or_add_pPr()
+    outline = OxmlElement('w:outlineLvl')
+    outline.set(qn('w:val'), str(lvl - 1))
+    ppr.append(outline)
 
-# 页眉与页脚页码（封面不显示）
-sec.different_first_page_header_footer = True
+grid = ensure_style('Table Grid', WD_STYLE_TYPE.TABLE)
+if grid.element.find(qn('w:tblPr')) is None:
+    grid.element.append(parse_xml(
+        '<w:tblPr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:tblBorders>'
+        '<w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
+        '<w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
+        '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
+        '<w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
+        '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
+        '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
+        '</w:tblBorders></w:tblPr>'))
+
+# 页眉与页脚页码（仅正文节，封面节不设置）
+sec.header.is_linked_to_previous = False
+sec.footer.is_linked_to_previous = False
 header_p = sec.header.paragraphs[0]
 header_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 set_run(header_p.add_run('无人车实时监控与任务控制前端系统设计与实现 · 课程设计报告'), cn=FONT_CN, size=8.5, color='888888')
@@ -273,45 +411,7 @@ for r in add_field(footer_p, 'NUMPAGES', '1'):
     set_run(r, size=9)
 set_run(footer_p.add_run(' 页'), size=9)
 
-# ══════════════════════════ 封面 ══════════════════════════
-for _ in range(3):
-    p('', indent=False, space_after=10)
-p('前 端 开 发 技 术 课 程 设 计 报 告', indent=False, size=15, bold=True, align='center', cn=FONT_HEAD, color='444444', space_after=26)
-p('无人车实时监控与任务控制', indent=False, size=26, bold=True, align='center', cn=FONT_HEAD, space_after=4)
-p('前端系统设计与实现', indent=False, size=26, bold=True, align='center', cn=FONT_HEAD, space_after=14)
-p('—— 基于 Vue 3 + TypeScript 与 Node.js 仿真平台', indent=False, size=13, align='center', cn='楷体', color='555555', space_after=60)
-
-cover_rows = [
-    ('项目名称', '无人车实时监控与任务控制前端系统设计与实现'),
-    ('学　　院', '两江人工智能学院'),
-    ('专　　业', '人工智能'),
-    ('班　　级', '124230502'),
-    ('小组成员', '甘英　　　朱森蔚　　　杨镇宇'),
-    ('学　　号', '甘英　12223050228'),
-    ('', '朱森蔚　12423050203'),
-    ('', '杨镇宇　12423050236'),
-    ('指导教师', '张栋'),
-    ('课程学时', '32 学时'),
-    ('完成日期', '2026 年 12 月'),
-]
-ct = doc.add_table(rows=len(cover_rows), cols=2)
-ct.alignment = WD_TABLE_ALIGNMENT.CENTER
-ct.autofit = False
-for ri, (k, v) in enumerate(cover_rows):
-    c0, c1 = ct.rows[ri].cells
-    c0.width = Cm(3.0)
-    c1.width = Cm(11.6)
-    p0 = c0.paragraphs[0]
-    p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    p0.paragraph_format.space_after = Pt(6)
-    if k:
-        set_run(p0.add_run(k + '：'), cn=FONT_HEAD, size=12, bold=True)
-    p1 = c1.paragraphs[0]
-    p1.paragraph_format.space_after = Pt(6)
-    set_run(p1.add_run(v), size=12)
-
 # ══════════════════════════ 摘要 ══════════════════════════
-doc.add_page_break()
 p('摘　要', indent=False, size=18, bold=True, align='center', cn=FONT_HEAD, space_after=16)
 abstract = [
     '随着人工智能与自动驾驶技术的发展，低速无人车被广泛应用于园区巡检、物流配送与安防巡逻等场景，这类设备需要一套可靠、直观的 Web 前端，帮助操作人员实时掌握车辆状态与感知数据，并安全地下发控制指令与执行任务。本课程设计围绕“无人车实时监控与任务控制”场景，设计并实现了一个基于 Vue 3 + TypeScript 的单页应用前端系统，并配套开发了基于 Node.js 的仿真平台以替代真实车端，使系统无需真实硬件即可完整运行与验收。',
