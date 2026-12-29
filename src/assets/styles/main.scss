@@ -1,0 +1,334 @@
+// main.scss —— 全局样式：深色控制台主题变量、Element Plus 适配与通用面板样式
+
+// ── 设计变量 ──
+$bg: #0e0f0e;
+$surface: #1a1a19;
+$surface-2: #222220;
+$surface-3: #2a2a27;
+$border: rgba(255, 255, 255, 0.09);
+$border-strong: rgba(255, 255, 255, 0.16);
+$text: #ffffff;
+$text-2: #c3c2b7;
+$muted: #898781;
+$accent: #3987e5;
+$orange: #d95926;
+$aqua: #199e70;
+$yellow: #c98500;
+$good: #0ca30c;
+$warning: #fab219;
+$serious: #ec835a;
+$critical: #d03b3b;
+$radius: 10px;
+$sidebar-w: 208px;
+
+:root {
+  --bg: #{$bg};
+  --surface: #{$surface};
+  --surface-2: #{$surface-2};
+  --surface-3: #{$surface-3};
+  --border: #{$border};
+  --border-strong: #{$border-strong};
+  --text: #{$text};
+  --text-2: #{$text-2};
+  --muted: #{$muted};
+  --accent: #{$accent};
+  --orange: #{$orange};
+  --aqua: #{$aqua};
+  --yellow: #{$yellow};
+  --good: #{$good};
+  --warning: #{$warning};
+  --serious: #{$serious};
+  --critical: #{$critical};
+  --radius: #{$radius};
+  --mono: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+}
+
+// Element Plus 深色主题变量对齐到本系统色板
+html.dark {
+  --el-color-primary: #{$accent};
+  --el-color-success: #{$good};
+  --el-color-warning: #{$warning};
+  --el-color-danger: #{$critical};
+  --el-color-error: #{$critical};
+  --el-bg-color: #{$surface};
+  --el-bg-color-overlay: #{$surface-2};
+  --el-bg-color-page: #{$bg};
+  --el-fill-color-blank: #{$surface};
+  --el-fill-color-light: #{$surface-2};
+  --el-fill-color-lighter: #{$surface-2};
+  --el-fill-color-dark: #{$surface-3};
+  --el-border-color: #{$border};
+  --el-border-color-light: #{$border};
+  --el-border-color-lighter: #{$border};
+  --el-border-color-extra-light: #{$border};
+  --el-text-color-primary: #{$text};
+  --el-text-color-regular: #{$text-2};
+  --el-text-color-secondary: #{$muted};
+  --el-text-color-placeholder: #{$muted};
+  --el-border-radius-base: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+// ── 通用面板 ──
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  min-height: 46px;
+}
+
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+}
+
+.panel-extra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.panel-body {
+  padding: 14px 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+// ── 状态色标签 ──
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.is-good {
+    color: #4cd94c;
+    background: rgba(12, 163, 12, 0.14);
+    border-color: rgba(12, 163, 12, 0.35);
+  }
+  &.is-warning {
+    color: $warning;
+    background: rgba(250, 178, 25, 0.12);
+    border-color: rgba(250, 178, 25, 0.35);
+  }
+  &.is-serious {
+    color: $serious;
+    background: rgba(236, 131, 90, 0.12);
+    border-color: rgba(236, 131, 90, 0.35);
+  }
+  &.is-critical {
+    color: #ff6b6b;
+    background: rgba(208, 59, 59, 0.16);
+    border-color: rgba(208, 59, 59, 0.45);
+  }
+  &.is-muted {
+    color: $muted;
+    background: rgba(137, 135, 129, 0.12);
+    border-color: rgba(137, 135, 129, 0.3);
+  }
+}
+
+// ── Leaflet 深色适配 ──
+.leaflet-container {
+  background: #141413;
+  font-family: inherit;
+}
+
+.leaflet-control-zoom a {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+
+  &:hover {
+    background: var(--surface-3) !important;
+  }
+}
+
+.map-obstacle-label {
+  background: transparent;
+  border: none;
+  span {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    font-size: 11px;
+    color: #f3b399;
+    background: rgba(26, 26, 25, 0.72);
+    padding: 1px 5px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+}
+
+.map-axis-label {
+  background: transparent;
+  border: none;
+  span,
+  &::after {
+    position: absolute;
+    font-size: 9px;
+    color: #5d5b56;
+    white-space: nowrap;
+  }
+}
+
+.map-vehicle-icon,
+.map-point-icon {
+  background: transparent;
+  border: none;
+}
+
+.vehicle-arrow {
+  width: 22px;
+  height: 22px;
+  margin: 2px;
+  clip-path: polygon(50% 0%, 100% 100%, 50% 76%, 0% 100%);
+  filter: drop-shadow(0 0 4px rgba(57, 135, 229, 0.8));
+}
+
+.point-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+// ── 表格深色微调 ──
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: #{$surface-2};
+  --el-table-row-hover-bg-color: #{$surface-2};
+  --el-table-border-color: #{$border};
+  --el-table-header-text-color: #{$text-2};
+  --el-table-text-color: #{$text};
+}
+
+// ── 滚动条 ──
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a3a36;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// ── 页面栅格 ──
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.col-5 { grid-column: span 5; }
+.col-7 { grid-column: span 7; }
+.col-12 { grid-column: span 12; }
+
+@media (max-width: 1100px) {
+  .col-5,
+  .col-7 {
+    grid-column: span 12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
