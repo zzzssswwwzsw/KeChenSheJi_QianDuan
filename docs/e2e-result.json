@@ -1,0 +1,135 @@
+{
+  "base": "http://127.0.0.1:5173",
+  "ranAt": "2026-12-29T11:06:56.145Z",
+  "durationMs": 59685,
+  "total": 24,
+  "passed": 24,
+  "failed": 0,
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+  ],
+  "results": [
+    {
+      "name": "登录页正常渲染",
+      "ok": true,
+      "ms": 1204
+    },
+    {
+      "name": "错误密码被拒绝并提示",
+      "ok": true,
+      "ms": 156
+    },
+    {
+      "name": "管理员登录并进入实时监控",
+      "ok": true,
+      "ms": 4525
+    },
+    {
+      "name": "监控页可视化组件齐全（地图/雷达/图表/摄像头）",
+      "ok": true,
+      "ms": 246
+    },
+    {
+      "name": "进入任务控制页并执行前进/停止指令",
+      "ok": true,
+      "ms": 2932
+    },
+    {
+      "name": "指令失败自动重试并成功",
+      "ok": true,
+      "ms": 1614
+    },
+    {
+      "name": "急停锁定控制面板并可解除",
+      "ok": true,
+      "ms": 1130
+    },
+    {
+      "name": "应用任务模板并规划避障路径",
+      "ok": true,
+      "ms": 1084
+    },
+    {
+      "name": "下发任务并暂停/恢复",
+      "ok": true,
+      "ms": 3798
+    },
+    {
+      "name": "自动任务执行时监控页显示自动模式与任务路径",
+      "ok": true,
+      "ms": 3277
+    },
+    {
+      "name": "障碍物过近事件导致任务失败并弹窗提示",
+      "ok": true,
+      "ms": 1779
+    },
+    {
+      "name": "低电量与超速告警横幅及通知",
+      "ok": true,
+      "ms": 1590
+    },
+    {
+      "name": "GPS 定位丢失状态展示与恢复",
+      "ok": true,
+      "ms": 7325
+    },
+    {
+      "name": "传感器异常值兜底与本地告警",
+      "ok": true,
+      "ms": 1696
+    },
+    {
+      "name": "设备离线提示与自动恢复",
+      "ok": true,
+      "ms": 6581
+    },
+    {
+      "name": "WebSocket 断连后自动重连恢复",
+      "ok": true,
+      "ms": 2287
+    },
+    {
+      "name": "确认告警清除",
+      "ok": true,
+      "ms": 765
+    },
+    {
+      "name": "告警记录查询与导出 CSV",
+      "ok": true,
+      "ms": 770
+    },
+    {
+      "name": "操作日志与任务日志查询及导出",
+      "ok": true,
+      "ms": 1115
+    },
+    {
+      "name": "历史轨迹回放与图表联动",
+      "ok": true,
+      "ms": 4307
+    },
+    {
+      "name": "管理员新增用户",
+      "ok": true,
+      "ms": 2242
+    },
+    {
+      "name": "退出登录",
+      "ok": true,
+      "ms": 1216
+    },
+    {
+      "name": "查看员仅可监控与查看日志，无法进入控制页",
+      "ok": true,
+      "ms": 3331
+    },
+    {
+      "name": "移动端 375×667 布局与抽屉菜单",
+      "ok": true,
+      "ms": 3703
+    }
+  ]
+}
