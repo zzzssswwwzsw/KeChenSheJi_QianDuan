@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>原型设计图 · 无人车实时监控与任务控制系统</title>
+<style>
+  :root {
+    --bg: #101211; --frame: #181a1b; --box: #1f2223; --line: #3a3f42; --line-strong: #5b6469;
+    --ink: #e9e7e0; --muted: #8f979c; --accent: #3987e5; --warn: #fab219; --crit: #d03b3b; --good: #199e70;
+    --font: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0d0d; color: var(--ink); font-family: var(--font); padding: 36px 40px 56px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: 1px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 26px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 28px; }
+  .item.wide { grid-column: 1 / -1; }
+  .cap { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .cap b { font-size: 15px; }
+  .cap span { font-size: 12px; color: var(--muted); }
+  .frame { background: var(--frame); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; min-height: 430px; }
+  .frame.monitor { grid-template-columns: 132px 1fr; }
+  .frame.control { grid-template-columns: 0.92fr 1.08fr; }
+  .side { border: 1px dashed var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 7px; font-size: 11px; color: var(--muted); }
+  .side .brand { color: var(--ink); font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  .side .nav { height: 24px; border-radius: 5px; border: 1px dashed var(--line); display: flex; align-items: center; padding: 0 8px; }
+  .side .nav.on { border: 1px solid var(--accent); color: #9cc4f5; background: rgba(57,135,229,.14); }
+  .main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+  .topbar .title { color: var(--ink); font-size: 14px; font-weight: 700; }
+  .pill { border: 1px dashed var(--line); border-radius: 999px; padding: 2px 9px; font-size: 10px; }
+  .pill.ok { border-color: var(--good); color: #6fd3a8; }
+  .row { display: grid; gap: 10px; }
+  .tiles { grid-template-columns: repeat(6, 1fr); }
+  .box { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; background: var(--box); min-width: 0; }
+  .box .t { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .box .v { font-size: 15px; font-weight: 700; }
+  .box .v.acc { color: #6fb0ff; }
+  .box .v.warn { color: var(--warn); }
+  .box .v.crit { color: #ff7a7a; }
+  .box .v.good { color: #55c994; }
+  .box.plain { background: transparent; }
+  .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--box); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .panel .h { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .panel .h small { font-weight: 400; color: var(--muted); font-size: 10px; }
+  .canvas { flex: 1; border: 1px dashed var(--line-strong); border-radius: 6px; position: relative; min-height: 90px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(255,255,255,.04) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(255,255,255,.04) 23px 24px); overflow: hidden; }
+  .dot { position: absolute; border: 1px dashed var(--accent); border-radius: 50%; }
+  .vehicle { position: absolute; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 15px solid var(--accent); }
+  .legend { display: flex; gap: 10px; font-size: 10px; color: var(--muted); flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+  .btn { border: 1px solid var(--line-strong); border-radius: 6px; font-size: 11px; padding: 4px 10px; text-align: center; color: var(--ink); white-space: nowrap; }
+  .btn.pri { background: rgba(57,135,229,.25); border-color: var(--accent); color: #b8d6fb; }
+  .btn.danger { background: rgba(208,59,59,.24); border-color: var(--crit); color: #ffb0b0; }
+  .btn.warn { background: rgba(250,178,25,.18); border-color: var(--warn); color: #ffd889; }
+  .btn.block { display: block; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  table.wf { width: 100%; border-collapse: collapse; font-size: 10px; }
+  table.wf th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px dashed var(--line); padding: 4px 4px; }
+  table.wf td { border-bottom: 1px dashed rgba(91,100,105,.35); padding: 4px 4px; color: #c9c7c0; }
+  .tag { display: inline-block; border: 1px dashed var(--good); color: #6fd3a8; border-radius: 4px; padding: 0 5px; font-size: 9px; }
+  .tag.red { border-color: var(--crit); color: #ff9c9c; }
+  .tag.yel { border-color: var(--warn); color: #ffd889; }
+  .tag.blu { border-color: var(--accent); color: #9cc4f5; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pad .btn { padding: 8px 4px; }
+  .pad .estop { grid-column: 3; grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .slider { height: 5px; border-radius: 3px; background: #2e3336; position: relative; margin: 10px 2px 4px; }
+  .slider::after { content: ""; position: absolute; left: 38%; top: -4px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
+  .lock { border: 1px dashed var(--warn); border-radius: 6px; padding: 8px; text-align: center; font-size: 11px; color: #ffd889; background: rgba(250,178,25,.08); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .tabs { display: flex; gap: 4px; font-size: 11px; }
+  .tabs .tab { padding: 5px 12px; border: 1px dashed var(--line); border-radius: 6px 6px 0 0; color: var(--muted); }
+  .tabs .tab.on { border-color: var(--accent); color: #b8d6fb; border-bottom-color: transparent; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+  .input { border: 1px dashed var(--line-strong); border-radius: 6px; padding: 4px 9px; font-size: 11px; color: var(--muted); min-width: 110px; }
+  .input.focus { border: 1px solid var(--accent); color: var(--ink); }
+  .login-wrap { display: flex; align-items: center; justify-content: center; flex: 1; }
+  .login-card { width: 66%; border: 1px dashed var(--line-strong); border-radius: 10px; padding: 20px 22px; display: flex; flex-direction: column; gap: 11px; background: var(--box); }
+  .login-card .lg { font-size: 18px; font-weight: 700; text-align: center; }
+  .login-card .lt { font-size: 11px; color: var(--muted); text-align: center; margin-top: -6px; margin-bottom: 4px; }
+  .roles { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .snapshot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .snapshot .box { padding: 6px 8px; }
+  .dialog { border: 1px solid var(--accent); border-radius: 8px; padding: 12px; background: #1c2228; display: flex; flex-direction: column; gap: 8px; font-size: 11px; }
+  .dialog .dt { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .field { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; color: var(--muted); }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 4px; }
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 4px 0 26px; }
+  .flow b { color: var(--ink); border: 1px dashed var(--line-strong); border-radius: 6px; padding: 5px 12px; font-weight: 500; }
+  .flow em { font-style: normal; color: var(--accent); }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .item.wide { grid-column: auto; } }
+</style>
+</head>
+<body>
+  <h1>原型设计图（低保真线框图）</h1>
+  <div class="sub">无人车实时监控与任务控制系统 · 深色工业监控风格 · 6 个核心页面 + 1 个弹窗 · 线框仅表达布局与信息层级，最终界面见真实运行截图</div>
+  <div class="flow">
+    <b>登录</b><em>→</em><b>实时监控</b><em>→</em><b>任务控制（手动 / 自动任务）</b><em>→</em><b>告警与日志</b><em>→</em><b>历史回放</b><em>→</em><b>用户管理</b>
+  </div>
+
+  <div class="grid">
+    <!-- 1 登录页 -->
+    <div class="item">
+      <div class="cap"><b>图 1　登录页</b><span>居中卡片，角色提示明确</span></div>
+      <div class="frame">
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="lg">无人车实时监控与控制系统</div>
+            <div class="lt">UGV Realtime Monitor &amp; Mission Control</div>
+            <div class="input focus">用户名（admin / operator / viewer）</div>
+            <div class="input">密码（显示 / 隐藏）</div>
+            <div class="btn pri block">登录系统</div>
+            <div class="roles">
+              <span class="tag red">管理员：全部权限</span>
+              <span class="tag yel">操作员：监控 + 控制 + 任务</span>
+              <span class="tag blu">查看员：仅监控与日志</span>
+            </div>
+            <div class="note" style="text-align:center">登录态存 localStorage，Token 通过 Authorization: Bearer 携带；401 自动回登录页</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 用户管理 + 弹窗 -->
+    <div class="item">
+      <div class="cap"><b>图 2　用户管理页（管理员）与“新增用户”弹窗</b><span>角色卡片 + 用户表 + 表单校验</span></div>
+      <div class="frame">
+        <div class="main">
+          <div class="panel">
+            <div class="h">用户与角色权限 <span><span class="btn">刷新</span> <span class="btn pri">+ 新增用户</span></span></div>
+            <div class="row" style="grid-template-columns: repeat(3, 1fr); gap: 6px;">
+              <div class="box"><div class="t">管理员</div><div style="font-size:10px">全部权限</div></div>
+              <div class="box"><div class="t">操作员</div><div style="font-size:10px">监控 + 控制 + 任务</div></div>
+              <div class="box"><div class="t">查看员</div><div style="font-size:10px">仅监控与日志</div></div>
+            </div>
+            <table class="wf">
+              <tr><th>用户名</th><th>显示名称</th><th>角色</th><th>权限说明</th><th>状态</th><th>密码存储</th></tr>
+              <tr><td>admin</td><td>系统管理员</td><td><span class="tag red">管理员</span></td><td>全部权限…</td><td>启用</td><td>SHA-256 摘要</td></tr>
+              <tr><td>operator</td><td>操作员</td><td><span class="tag yel">操作员</span></td><td>监控 + 控制…</td><td>启用</td><td>SHA-256 摘要</td></tr>
+              <tr><td>viewer</td><td>查看员</td><td><span class="tag blu">查看员</span></td><td>仅监控…</td><td>启用</td><td>SHA-256 摘要</td></tr>
+              <tr><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td></tr>
+            </table>
+          </div>
+          <div class="dialog">
+            <div class="dt">新增用户 <span style="color:var(--muted)">✕</span></div>
+            <div class="field"><span>用户名</span><div class="input focus">3-16 位字母 / 数字 / 下划线</div></div>
+            <div class="field"><span>显示名称</span><div class="input">例如：张三</div></div>
+            <div class="field"><span>角色</span><div class="btns"><span class="tag">管理员</span><span class="tag yel">● 操作员</span><span class="tag">查看员</span></div></div>
+            <div class="field"><span>初始密码</span><div class="input">至少 6 位</div></div>
+            <div class="btns" style="justify-content:flex-end"><span class="btn">取消</span><span class="btn pri">创建用户</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 实时监控页 -->
+    <div class="item wide">
+      <div class="cap"><b>图 3　实时监控页</b><span>顶栏 + 左侧导航 + 6 状态卡片 + 地图 / 激光雷达 + 4 传感器图表 + 3 路摄像头</span></div>
+      <div class="frame monitor" style="min-height: 520px">
+        <div class="side">
+          <div class="brand">● UGV CONTROL</div>
+          <div class="nav on">◎ 实时监控</div>
+          <div class="nav">◎ 任务控制</div>
+          <div class="nav">◎ 告警与日志</div>
+          <div class="nav">◎ 历史回放</div>
+          <div class="nav">◎ 用户管理</div>
+          <div style="margin-top:auto">仿真平台 127.0.0.1:3001<br />推送周期 200 ms</div>
+        </div>
+        <div class="main">
+          <div class="topbar">
+            <span class="title">实时监控</span>
+            <span class="btns"><span class="pill ok">● 实时在线</span><span class="pill">模式 自动</span><span class="pill">系统管理员</span></span>
+          </div>
+          <div class="row tiles">
+            <div class="box"><div class="t">连接状态</div><div class="v good">在线</div></div>
+            <div class="box"><div class="t">GPS 定位</div><div class="v acc">30.53, 114.37</div></div>
+            <div class="box"><div class="t">当前车速</div><div class="v">2.0 km/h</div></div>
+            <div class="box"><div class="t">剩余电量</div><div class="v good">78.0 %</div></div>
+            <div class="box"><div class="t">运行模式</div><div class="v">自动</div></div>
+            <div class="box"><div class="t">系统负载</div><div class="v">33.0 %</div></div>
+          </div>
+          <div class="row" style="grid-template-columns: 1.55fr 1fr;">
+            <div class="panel">
+              <div class="h">实时地图与轨迹 <small>Leaflet 离线地图（CRS.Simple）</small></div>
+              <div class="canvas" style="min-height:150px">
+                <div class="dot" style="width:64px;height:64px;left:18%;top:52%"></div>
+                <div class="dot" style="width:52px;height:52px;left:48%;top:22%"></div>
+                <div class="vehicle" style="left:8%;top:44%"></div>
+                <span style="position:absolute;bottom:6px;left:8px">车辆箭头 + 实时轨迹 + 任务路径（虚线）+ 圆形障碍物</span>
+              </div>
+              <div class="legend"><span><i style="background:var(--accent)"></i>车辆</span><span><i style="background:var(--good)"></i>实时轨迹</span><span><i style="background:var(--warn)"></i>任务路径</span><span><i style="background:var(--crit)"></i>障碍物</span></div>
+            </div>
+            <div class="panel">
+              <div class="h">激光雷达点云 <small>Canvas 5Hz · 180 射线</small></div>
+              <div class="canvas" style="min-height:150px">极坐标网格 + 点云 + 最近障碍标注</div>
+              <div class="legend"><span>点云密度 25% / 50% / 100%</span><span style="margin-left:auto">障碍物标注 开关</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="h">传感器数据 <small>IMU · 测距 · 环境仪表盘</small></div>
+            <div class="row" style="grid-template-columns: repeat(4, 1fr);">
+              <div class="canvas" style="min-height:70px">加速度 3 轴折线</div>
+              <div class="canvas" style="min-height:70px">角速度 3 轴折线</div>
+              <div class="canvas" style="min-height:70px">毫米波 / 超声波</div>
+              <div class="canvas" style="min-height:70px">温湿度 / 气压仪表</div>
+            </div>
+          </div>
+          <div class="row" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="panel"><div class="h">前视摄像头</div><div class="canvas" style="min-height:56px">仿真画面 / HLS</div></div>
+            <div class="panel"><div class="h">后视摄像头</div><div class="canvas" style="min-height:56px">仿真画面 / HLS</div></div>
+            <div class="panel"><div class="h">环视摄像头</div><div class="canvas" style="min-height:56px">仿真画面 / HLS</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 任务控制页 -->
+    <div class="item wide">
+      <div class="cap"><b>图 4　任务控制页（操作员 / 管理员）</b><span>左：手动控制 + 急停 + 操作日志　右：AI 任务规划、模板、下发与执行进度</span></div>
+      <div class="frame control" style="min-height: 470px">
+        <div class="main">
+          <div class="panel">
+            <div class="h">手动控制 <small>方向键 · 速度/转向调节 · 急停</small></div>
+            <div class="row" style="grid-template-columns: 1.15fr 1fr;">
+              <div class="pad">
+                <div></div><div class="btn">▲ 前进</div><div class="btn danger estop">急停 E-STOP</div>
+                <div class="btn">◀ 左转</div><div class="btn">■ 停止</div>
+                <div class="btn" style="grid-column:3">▶ 右转</div>
+                <div></div><div class="btn">▼ 后退</div><div></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="box"><div class="t">行驶速度 <b style="float:right;color:#6fb0ff">2.0 km/h</b></div><div class="slider"></div><div style="font-size:10px;color:var(--muted)">0.5 ～ 上限 5 km/h</div></div>
+                <div class="box"><div class="t">转向角度 <b style="float:right;color:#6fb0ff">20°</b></div><div class="slider"></div><div style="font-size:10px;color:var(--muted)">5° ～ 上限 45°</div></div>
+                <div class="lock"><span>已锁定：急停已触发</span><span class="btn warn">解除急停并解锁</span></div>
+              </div>
+            </div>
+            <table class="wf">
+              <tr><th>时间</th><th>操作人</th><th>指令</th><th>参数</th><th>结果</th></tr>
+              <tr><td>19:05:16</td><td>系统管理员</td><td>解除急停</td><td>--</td><td><span class="tag">成功</span></td></tr>
+              <tr><td>19:05:15</td><td>系统管理员</td><td>急停</td><td>--</td><td><span class="tag">成功</span></td></tr>
+              <tr><td>19:05:13</td><td>系统管理员</td><td>前进</td><td>速度 2 km/h</td><td><span class="tag red">失败</span> 重试成功</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="main">
+          <div class="panel">
+            <div class="h">AI 任务控制 <small>路径规划 · 任务序列 · 执行反馈</small></div>
+            <div class="canvas" style="min-height:150px">
+              <div class="dot" style="width:48px;height:48px;left:56%;top:36%"></div>
+              <div class="vehicle" style="left:6%;top:58%;transform:rotate(70deg)"></div>
+              <span style="position:absolute;right:6%;top:44%;color:#ffd889">◉ 终点</span>
+              <span style="position:absolute;bottom:6px;left:8px">点击地图设置途经点 / 终点；蓝色折线为 A* 避障路径</span>
+            </div>
+            <div class="toolbar">
+              <span class="pill">点击添加途经点</span><span class="pill">点击设置终点</span>
+              <span style="margin-left:auto">避障行驶 开</span>
+            </div>
+            <div class="box"><div class="t">终点 (180, 60) ✕　途经点 1: (40, 24) ✕</div><div class="btns" style="margin-top:6px"><span class="btn">规划路径</span><span class="btn">清除</span></div></div>
+            <div class="box" style="border-color:var(--accent)"><div class="t">规划结果</div><div style="font-size:11px">路径长度 187.9 m ｜ 路径点 5 ｜ 预计耗时 02:32 ｜ <span class="tag">已启用避障</span></div></div>
+            <div class="toolbar">
+              <div class="input" style="flex:1">选择任务模板 ▾</div><span class="btn">应用</span><span class="btn">保存为模板</span><span class="btn danger">删除</span>
+            </div>
+            <div class="toolbar"><div class="input" style="flex:1">自定义任务 / A 点→避障→B 点→停车→拍照</div><span class="btn pri">下发任务</span></div>
+            <div class="box" style="border-color:var(--good)">
+              <div style="display:flex;justify-content:space-between;font-size:12px"><b>A 点→避障→B 点→停车→拍照</b><span><span class="tag">● 执行中</span> <span class="btn">暂停</span> <span class="btn danger">终止</span></span></div>
+              <div style="height:5px;background:#2e3336;border-radius:3px;margin:8px 0"><div style="width:42%;height:100%;background:var(--accent);border-radius:3px"></div></div>
+              <div style="font-size:10px;color:var(--muted)">当前步骤：前往终点　剩余时间 01:20　进度 42%</div>
+              <div class="btns" style="margin-top:6px"><span class="tag blu">1 前往途经点</span><span class="tag">2 前往终点</span><span class="tag">3 停车</span><span class="tag">4 拍照</span></div>
+            </div>
+            <div class="toolbar" style="margin-top:2px">
+              <span style="color:var(--muted)">仿真事件注入：</span>
+              <span class="pill">低电量</span><span class="pill">超速</span><span class="pill">障碍物</span><span class="pill">定位丢失</span><span class="pill">传感器异常</span><span class="pill">指令失败</span><span class="pill">设备离线</span><span class="pill">断连</span><span class="pill">恢复</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 告警与日志页 -->
+    <div class="item">
+      <div class="cap"><b>图 5　告警与日志页</b><span>三个标签页 + 筛选 + CSV 导出</span></div>
+      <div class="frame">
+        <div class="main">
+          <div class="topbar"><span class="title">告警与日志</span><span class="pill ok">● 实时在线</span></div>
+          <div class="tabs"><span class="tab on">告警记录 (12)</span><span class="tab">操作日志 (8)</span><span class="tab">任务日志 (5)</span></div>
+          <div class="panel">
+            <div class="toolbar">
+              <div class="input">告警类型 ▾</div><div class="input">告警级别 ▾</div><div class="input">开始时间</div><div class="input">结束时间</div><div class="input" style="flex:1">关键词搜索</div><span class="btn pri">导出 CSV</span>
+            </div>
+            <table class="wf">
+              <tr><th>时间</th><th>类型</th><th>级别</th><th>数值</th><th>描述</th><th>来源</th></tr>
+              <tr><td>19:06:12</td><td>障碍物距离过近</td><td><span class="tag red">紧急</span></td><td>0.6 m</td><td>前方障碍物过近，任务已终止</td><td>车端</td></tr>
+              <tr><td>19:06:10</td><td>传感器数据异常</td><td><span class="tag yel">警告</span></td><td>gyro.y: NaN</td><td>已使用上一帧有效数据兜底</td><td>前端</td></tr>
+              <tr><td>19:06:05</td><td>定位丢失</td><td>严重</td><td>--</td><td>GPS 信号丢失</td><td>车端</td></tr>
+              <tr><td>19:06:01</td><td>车速超限</td><td>严重</td><td>7.2 km/h</td><td>超过限速 5 km/h</td><td>车端</td></tr>
+              <tr><td>19:05:58</td><td>电量低</td><td><span class="tag red">紧急</span></td><td>20 %</td><td>电量低于阈值 20%</td><td>车端</td></tr>
+            </table>
+          </div>
+          <div class="note">操作日志：时间 / 操作人 / 指令 / 参数 / 结果 / 回执延迟；任务日志：时间 / 任务 / 动作 / 操作人 / 说明；均支持导出 CSV（UTF-8 BOM）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 历史回放页 -->
+    <div class="item">
+      <div class="cap"><b>图 6　历史回放页</b><span>时间范围筛选 + 轨迹回放 + 快照与曲线联动</span></div>
+      <div class="frame">
+        <div class="main">
+          <div class="topbar"><span class="title">历史回放</span><span class="btns"><span class="pill">最近 180 秒 ▾</span><span class="pill">刷新</span></span></div>
+          <div class="row" style="grid-template-columns: 1.25fr 1fr;">
+            <div class="panel">
+              <div class="h">历史轨迹</div>
+              <div class="canvas" style="min-height:150px"><div class="vehicle" style="left:56%;top:42%"></div><span style="position:absolute;bottom:6px;left:8px">按模式着色轨迹（自动 / 手动 / 告警）+ 播放游标</span></div>
+              <div class="toolbar"><span class="btn pri">▶ 播放</span><div class="slider" style="flex:1"></div><span>00:48 / 03:00</span><span class="pill">1× ▾</span></div>
+            </div>
+            <div class="main">
+              <div class="snapshot">
+                <div class="box"><div class="t">时间</div><div style="font-size:11px">19:06:12</div></div>
+                <div class="box"><div class="t">运行模式</div><div style="font-size:11px">自动</div></div>
+                <div class="box"><div class="t">车速</div><div style="font-size:11px">4.4 km/h</div></div>
+                <div class="box"><div class="t">位置</div><div style="font-size:11px">(120.5, 62.3)</div></div>
+                <div class="box"><div class="t">电量</div><div style="font-size:11px">78.4 %</div></div>
+                <div class="box"><div class="t">毫米波</div><div style="font-size:11px">12.6 m</div></div>
+              </div>
+              <div class="panel"><div class="h">曲线联动 <small>车速 / 测距</small></div><div class="canvas" style="min-height:74px">折线图 + 当前回放位置标记线</div></div>
+              <div class="canvas" style="min-height:38px">视频回放占位（仿真平台未录制视频流）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="note" style="margin-top:20px">说明：本原型为设计阶段产物，用于明确页面结构、交互路径与信息优先级；实际实现采用 Element Plus 深色主题 + ECharts + Leaflet 离线地图，最终效果以 docs/screenshots 中的真实运行截图为准。</div>
+</body>
+</html>
