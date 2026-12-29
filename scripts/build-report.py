@@ -18,7 +18,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'docs', 'screenshots')
-OUT = os.path.join(ROOT, 'docs', 'report', '课程设计报告.docx')
+OUT = os.path.join(ROOT, 'docs', 'report', '前端开发课程设计报告.docx')
 COVER = os.path.join(ROOT, 'docs', 'report', '封面.docx')
 E2E = os.path.join(ROOT, 'docs', 'e2e-result.json')
 TESTS = os.path.join(ROOT, 'tests', 'sim.test.mjs')

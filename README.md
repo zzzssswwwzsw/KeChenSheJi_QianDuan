@@ -12,7 +12,7 @@
 | --- | --- |
 | ![任务控制](docs/screenshots/08-task-running.png) | ![历史回放](docs/screenshots/19-history.png) |
 
-更多真实运行截图见 [docs/screenshots/](docs/screenshots/)，演示视频见 [docs/video/demo.webm](docs/video/demo.webm)（约 3 分 18 秒），完整课程设计报告见 [docs/report/课程设计报告.docx](docs/report/课程设计报告.docx)。
+更多真实运行截图见 [docs/screenshots/](docs/screenshots/)，演示视频见 [docs/video/demo.webm](docs/video/demo.webm)（约 3 分 18 秒），完整课程设计报告见 [docs/report/前端开发课程设计报告.docx](docs/report/前端开发课程设计报告.docx)。
 
 ---
 
@@ -241,7 +241,7 @@ node scripts/record-demo.mjs
 | 前端源码（Vue 3 + TypeScript） | `src/` |
 | 仿真平台源码（Node.js） | `sim/` |
 | 本地构建产物 | `dist/`（本地 `npm run build` 生成，不提交到仓库） |
-| 课程设计报告（≥3000 字，含真实截图） | [docs/report/课程设计报告.docx](docs/report/课程设计报告.docx) |
+| 课程设计报告（≥3000 字，含真实截图） | [docs/report/前端开发课程设计报告.docx](docs/report/前端开发课程设计报告.docx) |
 | 演示视频（3–5 分钟） | [docs/video/demo.webm](docs/video/demo.webm) |
 | 真实运行截图（27 张） | [docs/screenshots/](docs/screenshots/) |
 | 原型设计图 | [docs/prototype.html](docs/prototype.html) · [docs/screenshots/00-prototype.png](docs/screenshots/00-prototype.png) |
