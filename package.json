@@ -1,0 +1,42 @@
+{
+  "name": "ugv-monitor-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "无人车实时监控与任务控制前端系统（Vue3 + TypeScript + Vite + Node 仿真平台）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "sim": "node sim/server.mjs",
+    "start": "concurrently -k -n SIM,WEB -c cyan,green \"npm:sim\" \"npm:dev\"",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "node --test tests/",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "axios": "^1.7.9",
+    "dayjs": "^1.11.13",
+    "echarts": "^5.5.1",
+    "element-plus": "^2.9.1",
+    "hls.js": "^1.5.18",
+    "leaflet": "^1.9.4",
+    "pinia": "^2.3.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.16",
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "concurrently": "^9.1.0",
+    "playwright": "^1.49.1",
+    "sass": "^1.83.0",
+    "typescript": "~5.6.3",
+    "vite": "^6.0.5",
+    "vue-tsc": "^2.1.10",
+    "ws": "^8.18.0"
+  }
+}
